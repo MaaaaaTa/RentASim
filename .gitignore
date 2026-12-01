@@ -26,3 +26,4 @@ yarn-error.log*
 # Кэш и загружаемые файлы (если появятся в будущем)
 /vendor/
 /node_modules/
+/config.php

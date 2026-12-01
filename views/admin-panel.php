@@ -1,9 +1,12 @@
 <?php
-$stmtUsers = $pdo->query("SELECT user_id, full_name, email, role, failed_attempts, is_blocked FROM users ORDER BY user_id ASC");
-$usersList = $stmtUsers->fetchAll();
+require_once __DIR__ . '/../models/UserModel.php';
+require_once __DIR__ . '/../models/SimModel.php';
 
-$stmtSims = $pdo->query("SELECT * FROM sims ORDER BY sim_id ASC");
-$simsList = $stmtSims->fetchAll();
+$userModel = new UserModel($pdo);
+$simModel  = new SimModel($pdo);
+
+$usersList = $userModel->getAll();
+$simsList  = $simModel->getAll();
 ?>
 
 <div class="admin-panel">
@@ -42,12 +45,14 @@ $simsList = $stmtSims->fetchAll();
                         <td>
                             <?php if ((int)$u['is_blocked'] === 1): ?>
                                 <form action="api/admin.php" method="POST">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="action" value="unblock">
                                     <input type="hidden" name="user_id" value="<?php echo (int)$u['user_id']; ?>">
                                     <button class="btn-small" type="submit">Разблокировать</button>
                                 </form>
                             <?php elseif ((int)$u['user_id'] !== (int)$_SESSION['user']['user_id']): ?>
                                 <form action="api/admin.php" method="POST">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="action" value="block">
                                     <input type="hidden" name="user_id" value="<?php echo (int)$u['user_id']; ?>">
                                     <button class="btn-small" style="background-color: #dc3545;" type="submit">Заблокировать</button>

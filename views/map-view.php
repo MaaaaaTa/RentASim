@@ -1,10 +1,12 @@
 <?php
-$stmtSims = $pdo->query("SELECT * FROM sims ORDER BY status ASC, sim_id ASC");
-$simsList = $stmtSims->fetchAll();
+require_once __DIR__ . '/../models/SimModel.php';
+require_once __DIR__ . '/../models/RentModel.php';
 
-$stmtActive = $pdo->prepare("SELECT * FROM rents WHERE user_id = :uid AND status = 'active' LIMIT 1");
-$stmtActive->execute([':uid' => $_SESSION['user']['user_id']]);
-$hasActiveRent = (bool) $stmtActive->fetch();
+$simModel  = new SimModel($pdo);
+$rentModel = new RentModel($pdo);
+
+$simsList      = $simModel->getAllOrderedByStatus();
+$hasActiveRent = (bool) $rentModel->getActiveByUser((int) $_SESSION['user']['user_id']);
 
 // Вычисляем границы координат из БД, чтобы расставить маркеры по карте
 $lats = array_column($simsList, 'lat');
@@ -85,6 +87,7 @@ $maxLng = !empty($lngs) ? max($lngs) + 0.003 : 37.625;
 
                     <?php if ($sim['status'] === 'available' && !$hasActiveRent): ?>
                         <form action="api/rent.php" method="POST" style="margin-top: 8px;">
+                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="action" value="start">
                             <input type="hidden" name="sim_id" value="<?php echo (int)$sim['sim_id']; ?>">
                             <button type="submit" class="local-pin__popup-btn">Арендовать</button>
@@ -127,6 +130,7 @@ $maxLng = !empty($lngs) ? max($lngs) + 0.003 : 37.625;
 
                     <?php if ($isAvailable && !$hasActiveRent): ?>
                         <form class="sim-card__form" action="api/rent.php" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="action" value="start">
                             <input type="hidden" name="sim_id" value="<?php echo (int)$sim['sim_id']; ?>">
                             <button class="sim-card__btn" type="submit">Начать аренду</button>

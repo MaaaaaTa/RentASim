@@ -1,34 +1,16 @@
 <?php
-$userId = (int) $_SESSION['user']['user_id'];
+require_once __DIR__ . '/../models/UserModel.php';
+require_once __DIR__ . '/../models/RentModel.php';
 
-// Обновляем актуальный баланс из БД
-$stmtUser = $pdo->prepare("SELECT balance FROM users WHERE user_id = :uid LIMIT 1");
-$stmtUser->execute([':uid' => $userId]);
-$currentBalance = (float) $stmtUser->fetchColumn();
+$userId    = (int) $_SESSION['user']['user_id'];
+$userModel = new UserModel($pdo);
+$rentModel = new RentModel($pdo);
+
+$currentBalance = $userModel->getBalance($userId);
 $_SESSION['user']['balance'] = $currentBalance;
 
-// Ищем активную аренду пользователя
-$stmtActiveRent = $pdo->prepare("
-    SELECT r.*, s.model_name, s.type, s.price_per_min 
-    FROM rents r 
-    JOIN sims s ON r.sim_id = s.sim_id 
-    WHERE r.user_id = :uid AND r.status = 'active' 
-    LIMIT 1
-");
-$stmtActiveRent->execute([':uid' => $userId]);
-$activeRent = $stmtActiveRent->fetch();
-
-// Получаем историю завершенных поездок
-$stmtHistory = $pdo->prepare("
-    SELECT r.*, s.model_name, s.type 
-    FROM rents r 
-    JOIN sims s ON r.sim_id = s.sim_id 
-    WHERE r.user_id = :uid AND r.status = 'completed' 
-    ORDER BY r.rent_id DESC 
-    LIMIT 10
-");
-$stmtHistory->execute([':uid' => $userId]);
-$rentHistory = $stmtHistory->fetchAll();
+$activeRent  = $rentModel->getActiveByUser($userId);
+$rentHistory = $rentModel->getHistoryByUser($userId);
 ?>
 
 <div class="user-panel">
@@ -49,6 +31,7 @@ $rentHistory = $stmtHistory->fetchAll();
             </p>
 
             <form class="active-rent__form" action="api/rent.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="action" value="finish">
                 <input type="hidden" name="rent_id" value="<?= (int)$activeRent['rent_id'] ?>">
                 <button class="active-rent__btn" type="submit">Завершить аренду и оплатить</button>
