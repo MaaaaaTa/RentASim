@@ -136,4 +136,46 @@ final class UserRepository
             'id'      => $userId,
         ]);
     }
+        public function createWithNameParts(
+        string $lastName,
+        string $firstName,
+        ?string $middleName,
+        bool $hasNoMiddleName,
+        string $email,
+        string $passwordHash,
+        string $role = 'Клиент',
+        float $balance = 500.00
+    ): User {
+        $fullName = trim($lastName . ' ' . $firstName . ($middleName ? ' ' . $middleName : ''));
+
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO users (full_name, last_name, first_name, middle_name, has_no_middle_name, email, password_hash, role, balance, failed_attempts, is_blocked)
+             VALUES (:full_name, :last_name, :first_name, :middle_name, :has_no_middle_name, :email, :password_hash, :role, :balance, 0, 0)'
+        );
+        $stmt->execute([
+            'full_name'          => $fullName,
+            'last_name'          => $lastName,
+            'first_name'         => $firstName,
+            'middle_name'        => $middleName,
+            'has_no_middle_name' => $hasNoMiddleName ? 1 : 0,
+            'email'              => $email,
+            'password_hash'      => $passwordHash,
+            'role'               => $role,
+            'balance'            => $balance,
+        ]);
+
+        return $this->findById((int) $this->pdo->lastInsertId());
+    }
+
+    public function updatePasswordHash(int $userId, string $passwordHash): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE users SET password_hash = :password_hash WHERE user_id = :id'
+        );
+        return $stmt->execute([
+            'password_hash' => $passwordHash,
+            'id'            => $userId,
+        ]);
+    }
+
 }
