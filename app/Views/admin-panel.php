@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../models/UserModel.php';
-require_once __DIR__ . '/../models/SimModel.php';
+use App\Repositories\SimRepository;
+use App\Repositories\UserRepository;
 
-$userModel = new UserModel($pdo);
-$simModel  = new SimModel($pdo);
+$userRepository = new UserRepository($pdo);
+$simRepository  = new SimRepository($pdo);
 
-$usersList = $userModel->getAll();
-$simsList  = $simModel->getAll();
+$usersList = $userRepository->findAll();
+$simsList  = $simRepository->findAll();
 ?>
 
 <div class="admin-panel">
@@ -30,36 +30,29 @@ $simsList  = $simModel->getAll();
             <tbody>
                 <?php foreach ($usersList as $u): ?>
                     <tr>
-                        <td>#<?php echo (int)$u['user_id']; ?></td>
-                        <td><?php echo htmlspecialchars($u['full_name'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($u['email'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo htmlspecialchars($u['role'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo (int)$u['failed_attempts']; ?> / 3</td>
+                        <td>#<?= (int) $u->getId() ?></td>
+                        <td><?= e($u->getFullName()) ?></td>
+                        <td><?= e($u->getEmail()) ?></td>
+                        <td><?= e($u->getRole()) ?></td>
+                        <td><?= $u->getFailedAttempts() ?> / 3</td>
+                        <td><?= $u->isBlocked() ? 'Заблокирован' : 'Активен' ?></td>
                         <td>
-                            <?php if ((int)$u['is_blocked'] === 1): ?>
-                                Заблокирован
-                            <?php else: ?>
-                                Активен
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <?php if ((int)$u['is_blocked'] === 1): ?>
+                            <?php if ($u->isBlocked()): ?>
                                 <form action="api/admin.php" method="POST">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="action" value="unblock">
-                                    <input type="hidden" name="user_id" value="<?php echo (int)$u['user_id']; ?>">
+                                    <input type="hidden" name="user_id" value="<?= (int) $u->getId() ?>">
                                     <button class="btn-small" type="submit">Разблокировать</button>
                                 </form>
-                            <?php elseif ((int)$u['user_id'] !== (int)$_SESSION['user']['user_id']): ?>
+                            <?php elseif ((int) $u->getId() !== (int) $_SESSION['user']['user_id']): ?>
                                 <form action="api/admin.php" method="POST">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="action" value="block">
-                                    <input type="hidden" name="user_id" value="<?php echo (int)$u['user_id']; ?>">
+                                    <input type="hidden" name="user_id" value="<?= (int) $u->getId() ?>">
                                     <button class="btn-small" style="background-color: #dc3545;" type="submit">Заблокировать</button>
                                 </form>
                             <?php else: ?>
                                 -
-                        
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -67,7 +60,8 @@ $simsList  = $simModel->getAll();
             </tbody>
         </table>
     </section>
-<?php endif; ?>
+    <?php endif; ?>
+
     <!-- 2. Редактируемый список самокатов и тарифов -->
     <section class="panel">
         <h2 class="panel__title">Список самокатов и редактирование тарифов</h2>
@@ -87,29 +81,30 @@ $simsList  = $simModel->getAll();
             <tbody>
                 <?php foreach ($simsList as $sim): ?>
                     <tr>
-                        <td>#<?php echo (int)$sim['sim_id']; ?></td>
-                        <td><?php echo htmlspecialchars($sim['type'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td>#<?= (int) $sim->getId() ?></td>
+                        <td><?= e($sim->getType()) ?></td>
 
-                        <?php if ($sim['status'] === 'active_rent'): ?>
-                            <td><?php echo htmlspecialchars($sim['model_name'], ENT_QUOTES, 'UTF-8'); ?></td>
-                            <td><?php echo number_format((float)$sim['price_per_min'], 2, '.', ''); ?></td>
+                        <?php if ($sim->getStatus() === 'active_rent'): ?>
+                            <td><?= e($sim->getModelName()) ?></td>
+                            <td><?= number_format($sim->getPricePerMin(), 2, '.', '') ?></td>
                             <td>В аренде</td>
                             <td>—</td>
                             <td>—</td>
                         <?php else: ?>
                             <form action="api/admin.php" method="POST">
+                                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="action" value="edit_sim">
-                                <input type="hidden" name="sim_id" value="<?php echo (int)$sim['sim_id']; ?>">
-<td>
-                                    <input type="text" name="model_name" value="<?php echo htmlspecialchars($sim['model_name'], ENT_QUOTES, 'UTF-8'); ?>" required>
+                                <input type="hidden" name="sim_id" value="<?= (int) $sim->getId() ?>">
+                                <td>
+                                    <input type="text" name="model_name" value="<?= e($sim->getModelName()) ?>" required>
                                 </td>
                                 <td>
-                                    <input type="number" name="price_per_min" step="0.50" min="1" value="<?php echo number_format((float)$sim['price_per_min'], 2, '.', ''); ?>" required>
+                                    <input type="number" name="price_per_min" step="0.50" min="1" value="<?= number_format($sim->getPricePerMin(), 2, '.', '') ?>" required>
                                 </td>
                                 <td>
                                     <select name="status">
-                                        <option value="available" <?php echo $sim['status'] === 'available' ? 'selected' : ''; ?>>Доступен</option>
-                                        <option value="maintenance" <?php echo $sim['status'] === 'maintenance' ? 'selected' : ''; ?>>На ТО</option>
+                                        <option value="available" <?= $sim->getStatus() === 'available' ? 'selected' : '' ?>>Доступен</option>
+                                        <option value="maintenance" <?= $sim->getStatus() === 'maintenance' ? 'selected' : '' ?>>На ТО</option>
                                     </select>
                                 </td>
                                 <td>
@@ -118,8 +113,9 @@ $simsList  = $simModel->getAll();
                             </form>
                             <td>
                                 <form action="api/admin.php" method="POST" onsubmit="return confirm('Удалить этот транспорт?');">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="action" value="delete_sim">
-                                    <input type="hidden" name="sim_id" value="<?php echo (int)$sim['sim_id']; ?>">
+                                    <input type="hidden" name="sim_id" value="<?= (int) $sim->getId() ?>">
                                     <button class="btn-small" style="background-color: #dc3545;" type="submit">Удалить</button>
                                 </form>
                             </td>
@@ -135,6 +131,7 @@ $simsList  = $simModel->getAll();
         <h2 class="panel__title">Добавить новый СИМ в автопарк</h2>
 
         <form action="api/admin.php" method="POST">
+            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="action" value="add_sim">
 
             <div>

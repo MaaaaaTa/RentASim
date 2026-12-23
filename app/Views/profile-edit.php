@@ -1,4 +1,4 @@
-<?php $noMiddle = (int) ($user['has_no_middle_name'] ?? 0) === 1; ?>
+<?php $noMiddle = $user->hasNoMiddleName(); ?>
 <section class="user-panel" style="max-width: 640px; margin: 0 auto; padding: 20px 16px;">
     <div class="user-panel__wallet" style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 28px; margin-bottom: 24px;">
         <h2 class="panel__title" style="margin-top: 0; margin-bottom: 20px; font-size: 22px;">Редактирование профиля</h2>
@@ -16,7 +16,7 @@
                 <input class="auth-form__input" type="text" id="last_name" name="last_name"
                        maxlength="60" pattern="[А-ЯЁ][а-яё]+(-[А-ЯЁ][а-яё]+)?"
                        title="Первая буква заглавная, остальные строчные, только русские буквы"
-                       value="<?= e($user['last_name'] ?? '') ?>"
+                       value="<?= e($user->getLastName() ?? '') ?>"
                        style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box;" required>
             </div>
 
@@ -25,7 +25,7 @@
                 <input class="auth-form__input" type="text" id="first_name" name="first_name"
                        maxlength="60" pattern="[А-ЯЁ][а-яё]+(-[А-ЯЁ][а-яё]+)?"
                        title="Первая буква заглавная, остальные строчные, только русские буквы"
-                       value="<?= e($user['first_name'] ?? '') ?>"
+                       value="<?= e($user->getFirstName() ?? '') ?>"
                        style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box;" required>
             </div>
 
@@ -34,7 +34,7 @@
                 <input class="auth-form__input" type="text" id="middle_name" name="middle_name"
                        maxlength="60" pattern="[А-ЯЁ][а-яё]+(-[А-ЯЁ][а-яё]+)?"
                        title="Первая буква заглавная, остальные строчные, только русские буквы"
-                       value="<?= e($user['middle_name'] ?? '') ?>"
+                       value="<?= e($user->getMiddleName() ?? '') ?>"
                        style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box;"
                        <?= $noMiddle ? 'disabled' : 'required' ?>>
             </div>
@@ -47,22 +47,23 @@
             </div>
 
             <div class="auth-form__group" style="margin-bottom: 16px;">
-                <label class="auth-form__label" for="phone" style="display:block; margin-bottom:6px; color:#cbd5e1;">Телефон</label><input class="auth-form__input" type="text" id="phone" name="phone"
-                       maxlength="30" value="<?= e($user['phone'] ?? '') ?>" placeholder="+7 (999) 000-00-00"
+                <label class="auth-form__label" for="phone" style="display:block; margin-bottom:6px; color:#cbd5e1;">Телефон</label>
+                <input class="auth-form__input" type="text" id="phone" name="phone"
+                       maxlength="30" value="<?= e($user->getPhone() ?? '') ?>" placeholder="+7 (999) 000-00-00"
                        style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box;">
             </div>
 
             <div class="auth-form__group" style="margin-bottom: 16px;">
                 <label class="auth-form__label" for="city" style="display:block; margin-bottom:6px; color:#cbd5e1;">Город</label>
                 <input class="auth-form__input" type="text" id="city" name="city"
-                       maxlength="100" value="<?= e($user['city'] ?? '') ?>" placeholder="Москва"
+                       maxlength="100" value="<?= e($user->getCity() ?? '') ?>" placeholder="Москва"
                        style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box;">
             </div>
 
             <div class="auth-form__group" style="margin-bottom: 16px;">
                 <label class="auth-form__label" for="birth_date" style="display:block; margin-bottom:6px; color:#cbd5e1;">Дата рождения</label>
                 <input class="auth-form__input" type="date" id="birth_date" name="birth_date"
-                       value="<?= e($user['birth_date'] ?? '') ?>"
+                       value="<?= e($user->getBirthDate() ?? '') ?>"
                        style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box;">
             </div>
 
@@ -70,7 +71,7 @@
                 <label class="auth-form__label" for="about_me" style="display:block; margin-bottom:6px; color:#cbd5e1;">О себе</label>
                 <textarea class="auth-form__input" id="about_me" name="about_me"
                           maxlength="500" rows="3" placeholder="Немного о себе..."
-                          style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box; resize:vertical;"><?= e($user['about_me'] ?? '') ?></textarea>
+                          style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#1e293b; color:#f8fafc; box-sizing:border-box; resize:vertical;"><?= e($user->getAboutMe() ?? '') ?></textarea>
             </div>
 
             <div style="display:flex; align-items:center; gap:14px;">

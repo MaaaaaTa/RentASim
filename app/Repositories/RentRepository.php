@@ -106,4 +106,33 @@ final class RentRepository
             'id'         => $rentId,
         ]);
     }
+        /** @return Rent[] */
+    public function findCompletedByUserId(int $userId): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT r.*, s.model_name, s.type, s.price_per_min
+             FROM rents r
+             JOIN sims s ON r.sim_id = s.sim_id
+             WHERE r.user_id = :user_id AND r.status = 'completed'
+             ORDER BY r.end_time DESC, r.rent_id DESC"
+        );
+        $stmt->execute(['user_id' => $userId]);
+        $rows = $stmt->fetchAll();
+
+        return array_map(static fn(array $row): Rent => Rent::fromArray($row), $rows);
+    }
+
+    public function calculateElapsedMinutes(int $rentId): int
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT GREATEST(1, CEIL(TIMESTAMPDIFF(SECOND, start_time, NOW()) / 60)) AS minutes
+             FROM rents
+             WHERE rent_id = :id
+             LIMIT 1'
+        );
+        $stmt->execute(['id' => $rentId]);
+        $row = $stmt->fetch();
+
+        return $row ? (int) $row['minutes'] : 1;
+    }
 }

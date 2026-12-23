@@ -98,4 +98,39 @@ final class SimRepository
             'id'             => $simId,
         ]);
     }
+        /** @return Sim[] */
+    public function findAllOrderedByStatus(): array
+    {
+        $stmt = $this->pdo->query(
+            "SELECT * FROM sims
+             ORDER BY FIELD(status, 'available', 'active_rent', 'maintenance'), sim_id ASC"
+        );
+        $rows = $stmt->fetchAll();
+
+        return array_map(static fn(array $row): Sim => Sim::fromArray($row), $rows);
+    }
+
+    public function updateDetails(int $simId, string $modelName, float $pricePerMin, string $status): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE sims
+             SET model_name = :model_name,
+                 price_per_min = :price_per_min,
+                 status = :status
+             WHERE sim_id = :id'
+        );
+
+        return $stmt->execute([
+            'model_name'    => $modelName,
+            'price_per_min' => $pricePerMin,
+            'status'        => $status,
+            'id'            => $simId,
+        ]);
+    }
+
+    public function delete(int $simId): bool
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM sims WHERE sim_id = :id');
+        return $stmt->execute(['id' => $simId]);
+    }
 }
