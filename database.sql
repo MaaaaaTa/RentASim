@@ -1,14 +1,22 @@
 CREATE DATABASE IF NOT EXISTS sim_rent_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE sim_rent_db;
 
--- 1. Таблица пользователей (строго по README)
+-- 1. Таблица пользователей
 CREATE TABLE users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(255) NOT NULL,
+    last_name VARCHAR(60) NULL,
+    first_name VARCHAR(60) NULL,
+    middle_name VARCHAR(60) NULL,
+    has_no_middle_name TINYINT(1) NOT NULL DEFAULT 0,
+    phone VARCHAR(30) NULL,
+    city VARCHAR(100) NULL,
+    birth_date DATE NULL,
+    about_me TEXT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'Клиент',
-    balance DECIMAL(10, 2) NOT NULL DEFAULT 500.00, -- Баланс кошелька для оплаты поездок
+    balance DECIMAL(10, 2) NOT NULL DEFAULT 500.00,
     failed_attempts TINYINT NOT NULL DEFAULT 0,
     is_blocked TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -44,13 +52,13 @@ CREATE TABLE rents (
 ) ENGINE=InnoDB;
 
 -- Демо-данные: пользователи (пароль для всех: 123456)
-INSERT INTO users (full_name, email, password_hash, role, balance, failed_attempts, is_blocked) VALUES
-('Иванов Алексей Петрович', 'client@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Клиент', 1200.00, 0, 0),
-('Смирнова Елена Викторовна', 'manager@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Менеджер', 0.00, 0, 0),
-('Козлов Дмитрий Сергеевич', 'admin@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Администратор', 0.00, 0, 0),
-('Заблокированный Тест', 'blocked@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Клиент', 100.00, 3, 1);
+INSERT INTO users (full_name, last_name, first_name, middle_name, email, password_hash, role, balance, failed_attempts, is_blocked) VALUES
+('Иванов Алексей Петрович', 'Иванов', 'Алексей', 'Петрович', 'client@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Клиент', 1200.00, 0, 0),
+('Смирнова Елена Викторовна', 'Смирнова', 'Елена', 'Викторовна', 'manager@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Менеджер', 0.00, 0, 0),
+('Козлов Дмитрий Сергеевич', 'Козлов', 'Дмитрий', 'Сергеевич', 'admin@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Администратор', 0.00, 0, 0),
+('Заблокированный Тест', 'Заблокированный', 'Тест', NULL, 'blocked@sim.ru', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Клиент', 100.00, 3, 1);
 
--- Демо-данные: доступные СИМ (координаты центра Москвы для примера)
+-- Демо-данные: доступные СИМ
 INSERT INTO sims (model_name, type, status, price_per_min, lat, lng, charge_percent) VALUES
 ('Ninebot Max G30 #101', 'Самокат', 'available', 7.50, 55.755814, 37.617635, 92),
 ('Xiaomi Pro 2 #102', 'Самокат', 'available', 6.50, 55.758021, 37.619412, 78),

@@ -1,16 +1,16 @@
 <?php
-require_once __DIR__ . '/../models/SimModel.php';
-require_once __DIR__ . '/../models/RentModel.php';
+use App\Models\Sim;
+use App\Repositories\RentRepository;
+use App\Repositories\SimRepository;
 
-$simModel  = new SimModel($pdo);
-$rentModel = new RentModel($pdo);
+$simRepository  = new SimRepository($pdo);
+$rentRepository = new RentRepository($pdo);
 
-$simsList      = $simModel->getAllOrderedByStatus();
-$hasActiveRent = (bool) $rentModel->getActiveByUser((int) $_SESSION['user']['user_id']);
+$simsList      = $simRepository->findAllOrderedByStatus();
+$hasActiveRent = $rentRepository->findActiveByUserId((int) $_SESSION['user']['user_id']) !== null;
 
-// Вычисляем границы координат из БД, чтобы расставить маркеры по карте
-$lats = array_column($simsList, 'lat');
-$lngs = array_column($simsList, 'lng');
+$lats   = array_map(static fn(Sim $s): float => $s->getLat(), $simsList);
+$lngs   = array_map(static fn(Sim $s): float => $s->getLng(), $simsList);
 $minLat = !empty($lats) ? min($lats) - 0.002 : 55.750;
 $maxLat = !empty($lats) ? max($lats) + 0.002 : 55.760;
 $minLng = !empty($lngs) ? min($lngs) - 0.003 : 37.610;
@@ -54,42 +54,40 @@ $maxLng = !empty($lngs) ? max($lngs) + 0.003 : 37.625;
         <!-- Маркеры самокатов по координатам из БД -->
         <?php foreach ($simsList as $index => $sim): ?>
             <?php
-                // Переводим координаты в проценты (от 12% до 86%)
                 $latSpan = max(0.0001, $maxLat - $minLat);
                 $lngSpan = max(0.0001, $maxLng - $minLng);
-                $topPct  = 84 - ((($sim['lat'] - $minLat) / $latSpan) * 66);
-                $leftPct = 12 + ((($sim['lng'] - $minLng) / $lngSpan) * 74);
+                $topPct  = 84 - ((($sim->getLat() - $minLat) / $latSpan) * 66);
+                $leftPct = 12 + ((($sim->getLng() - $minLng) / $lngSpan) * 74);
 
-                // Если у нескольких СИМ одинаковые координаты, слегка раздвигаем их
                 $topPct  = max(14, min(84, $topPct + (($index % 3) - 1) * 6));
                 $leftPct = max(10, min(88, $leftPct + (($index % 4) - 1.5) * 7));
 
                 $pinClass = 'local-pin--available';
                 $pinStatus = 'Доступен';
-                if ($sim['status'] === 'active_rent') {
+                if ($sim->getStatus() === 'active_rent') {
                     $pinClass = 'local-pin--rent';
                     $pinStatus = 'В аренде';
-                } elseif ($sim['status'] === 'maintenance') {
+                } elseif ($sim->getStatus() === 'maintenance') {
                     $pinClass = 'local-pin--maint';
                     $pinStatus = 'На ТО';
                 }
             ?>
-            <div class="local-pin <?php echo $pinClass; ?>" style="top: <?php echo round($topPct, 1); ?>%; left: <?php echo round($leftPct, 1); ?>%;" tabindex="0">
+            <div class="local-pin <?= $pinClass ?>" style="top: <?= round($topPct, 1) ?>%; left: <?= round($leftPct, 1) ?>%;" tabindex="0">
                 <div class="local-pin__dot"></div>
-                <span class="local-pin__label">#<?php echo (int)$sim['sim_id']; ?></span>
+                <span class="local-pin__label">#<?= (int) $sim->getId() ?></span>
 
                 <!-- Всплывающая карточка при наведении или клике -->
                 <div class="local-pin__popup">
-                    <div class="local-pin__popup-head"><?php echo htmlspecialchars($sim['type'], ENT_QUOTES, 'UTF-8'); ?> • <?php echo $pinStatus; ?></div>
-                    <div class="local-pin__popup-title"><?php echo htmlspecialchars($sim['model_name'], ENT_QUOTES, 'UTF-8'); ?></div>
-                    <div class="local-pin__popup-row">Тариф: <strong><?php echo number_format((float)$sim['price_per_min'], 2, '.', ''); ?> ₽/мин</strong></div>
-                    <div class="local-pin__popup-row">Заряд: <strong><?php echo (int)$sim['charge_percent']; ?>%</strong></div>
+                    <div class="local-pin__popup-head"><?= e($sim->getType()) ?> • <?= $pinStatus ?></div>
+                    <div class="local-pin__popup-title"><?= e($sim->getModelName()) ?></div>
+                    <div class="local-pin__popup-row">Тариф: <strong><?= number_format($sim->getPricePerMin(), 2, '.', '') ?> ₽/мин</strong></div>
+                    <div class="local-pin__popup-row">Заряд: <strong><?= $sim->getChargePercent() ?>%</strong></div>
 
-                    <?php if ($sim['status'] === 'available' && !$hasActiveRent): ?>
+                    <?php if ($sim->getStatus() === 'available' && !$hasActiveRent): ?>
                         <form action="api/rent.php" method="POST" style="margin-top: 8px;">
                             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="action" value="start">
-                            <input type="hidden" name="sim_id" value="<?php echo (int)$sim['sim_id']; ?>">
+                            <input type="hidden" name="sim_id" value="<?= (int) $sim->getId() ?>">
                             <button type="submit" class="local-pin__popup-btn">Арендовать</button>
                         </form>
                     <?php endif; ?>
@@ -105,34 +103,34 @@ $maxLng = !empty($lngs) ? max($lngs) + 0.003 : 37.625;
         <div class="map-view__grid">
             <?php foreach ($simsList as $sim): ?>
                 <?php
-                    $isAvailable = ($sim['status'] === 'available');
-                    $statusText = match ($sim['status']) {
+                    $isAvailable = ($sim->getStatus() === 'available');
+                    $statusText = match ($sim->getStatus()) {
                         'available'   => 'Доступен',
                         'active_rent' => 'В аренде',
                         'maintenance' => 'На обслуживании',
                         default       => 'Неизвестно',
                     };
-                    $cardModifier = ' sim-card--' . str_replace('_', '-', $sim['status']);
+                    $cardModifier = ' sim-card--' . str_replace('_', '-', $sim->getStatus());
                 ?>
-                <article class="sim-card<?php echo $cardModifier; ?>">
+                <article class="sim-card<?= $cardModifier ?>">
                     <div class="sim-card__header">
-                        <span class="sim-card__type"><?php echo htmlspecialchars($sim['type'], ENT_QUOTES, 'UTF-8'); ?></span>
-                        <span class="sim-card__status"><?php echo $statusText; ?></span>
+                        <span class="sim-card__type"><?= e($sim->getType()) ?></span>
+                        <span class="sim-card__status"><?= $statusText ?></span>
                     </div>
 
-                    <h3 class="sim-card__model"><?php echo htmlspecialchars($sim['model_name'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                    <h3 class="sim-card__model"><?= e($sim->getModelName()) ?></h3>
 
                     <ul class="sim-card__specs">
-                        <li class="sim-card__spec">Тариф: <strong><?php echo number_format((float)$sim['price_per_min'], 2, '.', ''); ?> ₽/мин</strong></li>
-                        <li class="sim-card__spec">Заряд батареи: <strong><?php echo (int)$sim['charge_percent']; ?>%</strong></li>
-                        <li class="sim-card__spec">Координаты: <?php echo $sim['lat']; ?>, <?php echo $sim['lng']; ?></li>
+                        <li class="sim-card__spec">Тариф: <strong><?= number_format($sim->getPricePerMin(), 2, '.', '') ?> ₽/мин</strong></li>
+                        <li class="sim-card__spec">Заряд батареи: <strong><?= $sim->getChargePercent() ?>%</strong></li>
+                        <li class="sim-card__spec">Координаты: <?= $sim->getLat() ?>, <?= $sim->getLng() ?></li>
                     </ul>
 
                     <?php if ($isAvailable && !$hasActiveRent): ?>
                         <form class="sim-card__form" action="api/rent.php" method="POST">
                             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="action" value="start">
-                            <input type="hidden" name="sim_id" value="<?php echo (int)$sim['sim_id']; ?>">
+                            <input type="hidden" name="sim_id" value="<?= (int) $sim->getId() ?>">
                             <button class="sim-card__btn" type="submit">Начать аренду</button>
                         </form>
                     <?php elseif ($hasActiveRent && $isAvailable): ?>
