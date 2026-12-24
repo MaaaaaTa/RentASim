@@ -89,12 +89,12 @@ final class UserRepository
         ]);
     }
 
-    public function incrementFailedAttempts(int $userId, int $maxAttempts = 3): void
+    public function incrementFailedAttempts(int $userId, int $maxAttempts = 2): void
     {
         $stmt = $this->pdo->prepare(
             'UPDATE users
              SET failed_attempts = failed_attempts + 1,
-                 is_blocked = IF(failed_attempts + 1 >= :max_attempts, 1, is_blocked)
+                 is_blocked = IF(failed_attempts >= :max_attempts, 1, is_blocked)
              WHERE user_id = :id'
         );
         $stmt->execute([
@@ -136,7 +136,8 @@ final class UserRepository
             'id'      => $userId,
         ]);
     }
-        public function createWithNameParts(
+
+    public function createWithNameParts(
         string $lastName,
         string $firstName,
         ?string $middleName,
@@ -177,5 +178,4 @@ final class UserRepository
             'id'            => $userId,
         ]);
     }
-
 }

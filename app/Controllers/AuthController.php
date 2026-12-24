@@ -135,18 +135,18 @@ final class AuthController
             $user = $this->userRepository->findByEmail($email);
 
             if ($user && $user->isBlocked()) {
-                $errors[] = 'Учётная запись заблокирована из-за превышения лимита попыток входа. Обратитесь к администратору.';
+                $errors[] = 'Учётная запись заблокирована из-за превышения лимита попыток входа. Для разблокировки обратитесь к администратору: admin@sim.ru';
                 $isBlockedView = true;
             } else {
                 $hash = $user?->getPasswordHash();
 
                 if (!$user || !is_string($hash) || $hash === '' || !password_verify($password, $hash)) {
                     if ($user && $user->getId() !== null) {
-                        $this->userRepository->incrementFailedAttempts($user->getId(), 3);
+                        $this->userRepository->incrementFailedAttempts($user->getId(), 2);
                         $updatedUser = $this->userRepository->findById($user->getId());
 
                         if ($updatedUser && $updatedUser->isBlocked()) {
-                            $errors[] = 'Вы 3 раза ввели неверный пароль. Учётная запись заблокирована.';
+                            $errors[] = 'Вы 2 раза ввели неверный пароль. Учётная запись заблокирована. Для разблокировки обратитесь к администратору: admin@sim.ru';
                             $isBlockedView = true;
                         } else {
                             $errors[] = 'Неверный e-mail или пароль.';
@@ -268,93 +268,85 @@ final class AuthController
                 }
                 if (strlen($city) > 100) {
                     $errors[] = 'Название города не должно превышать 100 символов.';
-                }
-                if (strlen($aboutMe) > 500) {
-                    $errors[] = 'Описание «О себе» не должно превышать 500 символов.';
-                }
-
-                $validBirthDate = null;
-                if ($birthDate !== '') {
-                    $dt = DateTime::createFromFormat('Y-m-d', $birthDate);
-                    $today = new DateTime('today');
-                    if (!$dt || $dt->format('Y-m-d') !== $birthDate) {
-                        $errors[] = 'Некорректный формат даты рождения.';
-                    } elseif ($dt > $today) {
-                        $errors[] = 'Дата рождения не может быть в будущем.';
-                    } else {
-                        $validBirthDate = $birthDate;
-                    }
-                }
-
-                if (!$errors) {
-                    $middleDb = $hasNoMiddleName ? null : $middleName;
-                    $fullName = trim($lastName . ' ' . $firstName . ($middleDb ? ' ' . $middleDb : ''));
-
-                    $this->userRepository->updateProfile($userId, [
-                        'full_name'          => $fullName,
-                        'last_name'          => $lastName,
-                        'first_name'         => $firstName,
-                        'middle_name'        => $middleDb,
-                        'has_no_middle_name' => $hasNoMiddleName,
-                        'phone'              => $phone !== '' ? $phone : null,
-                        'city'               => $city !== '' ? $city : null,
-                        'birth_date'         => $validBirthDate,
-                        'about_me'           => $aboutMe !== '' ? $aboutMe : null,
-                    ]);
-
-                    $_SESSION['user']['full_name'] = $fullName;
-                    $_SESSION['flash_success'] = 'Данные профиля успешно обновлены.';
-                    header('Location: index.php?action=profile');
-                    exit;
-                }
-
-                $user = new User(
-                    $user->getId(),
-                    trim($lastName . ' ' . $firstName . ($middleName !== '' ? ' ' . $middleName : '')),
-                    $user->getEmail(),
-                    $user->getRole(),
-                    $user->getBalance(),
-                    $user->getFailedAttempts(),
-                    $user->isBlocked(),
-                    $user->getPasswordHash(),
-                    $lastName,
-                    $firstName,
-                    $middleName,
-                    $hasNoMiddleName,
-                    $phone,
-                    $city,
-                    $birthDate,
-                    $aboutMe,
-                    $user->getCreatedAt()
-                );
-            } elseif ($formType === 'password') {
-                $currentPassword = (string) ($_POST['current_password'] ?? '');
-                $newPassword = (string) ($_POST['new_password'] ?? '');
-                $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
-
-                $hash = $user->getPasswordHash();
-                if (!is_string($hash) || !password_verify($currentPassword, $hash)) {
-                    $passwordErrors[] = 'Текущий пароль указан неверно.';
-                }
-                foreach (validate_strong_password($newPassword) as $pwdErr) {
-                    $passwordErrors[] = $pwdErr;
-                }
-                if ($newPassword !== $confirmPassword) {
-                    $passwordErrors[] = 'Новый пароль и подтверждение не совпадают.';
-                }
-
-                if (!$passwordErrors) {
-                    $newHash = hash_password($newPassword);
-                    $this->userRepository->updatePasswordHash($userId, $newHash);
-                    session_regenerate_id(true);
-                    unset($_SESSION['csrf_token']);
-                    $_SESSION['flash_success'] = 'Пароль успешно изменён.';
-                    header('Location: index.php?action=profile');
-                    exit;
-                }
-            }
-        }
-
-        require APP_ROOT . '/app/Views/profile-edit.php';
-    }
+}
+if (strlen($aboutMe) > 500) {
+$errors[] = 'Описание «О себе» не должно превышать 500 символов.';
+}
+$validBirthDate = null;
+if ($birthDate !== '') {
+$dt = DateTime::createFromFormat('Y-m-d', $birthDate);
+$today = new DateTime('today');
+if (!$dt || $dt->format('Y-m-d') !== $birthDate) {
+$errors[] = 'Некорректный формат даты рождения.';
+} elseif ($dt > $today) {
+$errors[] = 'Дата рождения не может быть в будущем.';
+} else {
+$validBirthDate = $birthDate;
+}
+}
+if (!$errors) {
+$middleDb = $hasNoMiddleName ? null : $middleName;
+$fullName = trim($lastName . ' ' . $firstName . ($middleDb ? ' ' . $middleDb : ''));
+$this->userRepository->updateProfile($userId, [
+'full_name'          => $fullName,
+'last_name'          => $lastName,
+'first_name'         => $firstName,
+'middle_name'        => $middleDb,
+'has_no_middle_name' => $hasNoMiddleName,
+'phone'              => $phone !== '' ? $phone : null,
+'city'               => $city !== '' ? $city : null,
+'birth_date'         => $validBirthDate,
+'about_me'           => $aboutMe !== '' ? $aboutMe : null,
+]);
+$_SESSION['user']['full_name'] = $fullName;
+$_SESSION['flash_success'] = 'Данные профиля успешно обновлены.';
+header('Location: index.php?action=profile');
+exit;
+}
+$user = new User(
+$user->getId(),
+trim($lastName . ' ' . $firstName . ($middleName !== '' ? ' ' . $middleName : '')),
+$user->getEmail(),
+$user->getRole(),
+$user->getBalance(),
+$user->getFailedAttempts(),
+$user->isBlocked(),
+$user->getPasswordHash(),
+$lastName,
+$firstName,
+$middleName,
+$hasNoMiddleName,
+$phone,
+$city,
+$birthDate,
+$aboutMe,
+$user->getCreatedAt()
+);
+} elseif ($formType === 'password') {
+$currentPassword = (string) ($_POST['current_password'] ?? '');
+$newPassword = (string) ($_POST['new_password'] ?? '');
+$confirmPassword = (string) ($_POST['confirm_password'] ?? '');
+$hash = $user->getPasswordHash();
+if (!is_string($hash) || !password_verify($currentPassword, $hash)) {
+$passwordErrors[] = 'Текущий пароль указан неверно.';
+}
+foreach (validate_strong_password($newPassword) as $pwdErr) {
+$passwordErrors[] = $pwdErr;
+}
+if ($newPassword !== $confirmPassword) {
+$passwordErrors[] = 'Новый пароль и подтверждение не совпадают.';
+}
+if (!$passwordErrors) {
+$newHash = hash_password($newPassword);
+$this->userRepository->updatePasswordHash($userId, $newHash);
+session_regenerate_id(true);
+unset($_SESSION['csrf_token']);
+$_SESSION['flash_success'] = 'Пароль успешно изменён.';
+header('Location: index.php?action=profile');
+exit;
+}
+}
+}
+require APP_ROOT . '/app/Views/profile-edit.php';
+}
 }

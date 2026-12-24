@@ -34,7 +34,7 @@ $simsList  = $simRepository->findAll();
                         <td><?= e($u->getFullName()) ?></td>
                         <td><?= e($u->getEmail()) ?></td>
                         <td><?= e($u->getRole()) ?></td>
-                        <td><?= $u->getFailedAttempts() ?> / 3</td>
+                        <td><?= $u->getFailedAttempts() ?> / 2</td>
                         <td><?= $u->isBlocked() ? 'Заблокирован' : 'Активен' ?></td>
                         <td>
                             <?php if ($u->isBlocked()): ?>
